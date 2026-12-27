@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>貓咪磷含量計算器</title>
+  <meta name="description" content="快速計算貓咪主食罐與飼料的磷含量（mg/100kcal），支援自訂熱量、克數與計算基準。" />
+
+  <!-- PWA & iOS Home Screen Meta -->
+  <meta name="theme-color" content="#FAF7F2" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="貓咪磷計算" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --surface: #FFFFFF;
+      --surface-soft: #F3EDE3;
+      --text: #2C241E;
+      --text-secondary: #75685D;
+      --border: #E8DFD3;
+      --accent: #D97736;
+      --accent-dark: #B95E22;
+      --accent-soft: #FCEEE3;
+
+      --low-bg: #E7F6ED;
+      --low-text: #1E6F43;
+      --low-bar: #2E9B5E;
+
+      --mid-bg: #FFF5E0;
+      --mid-text: #9A5B00;
+      --mid-bar: #E59A1A;
+
+      --high-bg: #FDECEB;
+      --high-text: #B42318;
+      --high-bar: #DF4639;
+
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 6px 24px rgba(68, 46, 26, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100dvh;
+      padding-top: max(16px, env(safe-area-inset-top));
+      padding-bottom: max(28px, env(safe-area-inset-bottom));
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+    }
+
+    .app {
+      max-width: 460px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding: 4px 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #EE9A56, #D97736);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 4px 12px rgba(217, 119, 54, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 19px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin: 1px 0 0;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+      background: var(--surface-soft);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(232, 223, 211, 0.7);
+      margin-bottom: 14px;
+    }
+
+    /* Segmented Food Type Selector */
+    .segment-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-soft);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      gap: 4px;
+      margin-bottom: 18px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 15px;
+      font-weight: 600;
+      padding: 11px 8px;
+      border-radius: 11px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--accent-dark);
+      box-shadow: 0 2px 8px rgba(44, 36, 30, 0.08);
+    }
+
+    /* Form Fields */
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field-grid .field {
+      margin-bottom: 0;
+    }
+
+    .field label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .field label span.hint {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      height: 48px;
+      padding: 0 50px 0 14px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: #FCFBF9;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      -moz-appearance: textfield;
+    }
+
+    .input-wrap input::-webkit-outer-spin-button,
+    .input-wrap input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .input-wrap input:focus {
+      border-color: var(--accent);
+      background: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(217, 119, 54, 0.14);
+    }
+
+    .input-wrap input::placeholder {
+      color: #BEB3A7;
+      font-weight: 500;
+      font-size: 15px;
+    }
+
+    .input-unit {
+      position: absolute;
+      right: 13px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    /* Quick Preset Chips */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .chip:active {
+      transform: scale(0.95);
+    }
+
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    /* Actions Row */
+    .actions-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .btn-ghost {
+      flex: 1;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-ghost:active {
+      transform: scale(0.98);
+      background: var(--surface-soft);
+    }
+
+    .btn-primary {
+      flex: 1.4;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+      background: var(--accent-dark);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Result Card */
+    .result-card {
+      transition: all 0.2s ease;
+    }
+
+    .result-empty {
+      text-align: center;
+      padding: 18px 8px;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .result-empty .paw {
+      font-size: 28px;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .result-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .status-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .status-low {
+      background: var(--low-bg);
+      color: var(--low-text);
+    }
+
+    .status-mid {
+      background: var(--mid-bg);
+      color: var(--mid-text);
+    }
+
+    .status-high {
+      background: var(--high-bg);
+      color: var(--high-text);
+    }
+
+    .result-main {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .result-value {
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: var(--text);
+    }
+
+    .result-unit {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    /* Gauge Bar */
+    .gauge-wrap {
+      margin-bottom: 14px;
+    }
+
+    .gauge-track {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--low-bar) 0%, var(--low-bar) 50%, var(--mid-bar) 50%, var(--mid-bar) 70%, var(--high-bar) 70%, var(--high-bar) 100%);
+      overflow: visible;
+    }
+
+    .gauge-marker {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 3.5px solid var(--text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+      transition: left 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .gauge-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      font-weight: 500;
+    }
+
+    .result-desc {
+      font-size: 13px;
+      color: var(--text);
+      background: var(--bg);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+    }
+
+    /* Custom Target Highlight */
+    .custom-kcal-box {
+      background: var(--accent-soft);
+      border: 1px solid rgba(217, 119, 54, 0.28);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .custom-kcal-box .label {
+      font-size: 12px;
+      color: var(--accent-dark);
+      font-weight: 600;
+    }
+
+    .custom-kcal-box .sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .custom-kcal-box .val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent-dark);
+      white-space: nowrap;
+    }
+
+    /* Step-by-step Formula Breakdown */
+    .formula-details {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .formula-details summary {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    .formula-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .formula-details summary::after {
+      content: "▾";
+      font-size: 14px;
+      transition: transform 0.2s ease;
+    }
+
+    .formula-details[open] summary::after {
+      transform: rotate(180deg);
+    }
+
+    .steps-box {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--text);
+      background: #FCFBF9;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+
+    .step-item + .step-item {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .step-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+      padding: 1px 7px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+    }
+
+    .step-math {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      word-break: break-all;
+    }
+
+    /* Comparison History */
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .history-header h2 {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .text-btn {
+      border: none;
+      background: none;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      background: var(--bg);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    .history-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .history-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-meta {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .history-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .history-val {
+      text-align: right;
+    }
+
+    .history-val strong {
+      display: block;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .history-val span {
+      font-size: 10.5px;
+      color: var(--text-secondary);
+    }
+
+    .del-btn {
+      border: none;
+      background: transparent;
+      color: #A89C90;
+      font-size: 16px;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .del-btn:active {
+      background: var(--surface-soft);
+      color: var(--high-text);
+    }
+
+    .disclaimer {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      text-align: center;
+      margin-top: 10px;
+      padding: 0 8px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(44, 36, 30, 0.45);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+      backdrop-filter: blur(3px);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
+      margin-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+
+    .modal h3 {
+      margin: 0 0 10px;
+      font-size: 17px;
+    }
+
+    .modal p, .modal li {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin: 6px 0;
+    }
+
+    .modal ol {
+      padding-left: 20px;
+      margin: 8px 0 14px;
+    }
+
+    .modal input[type="text"] {
+      width: 100%;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      padding: 0 12px;
+      font-size: 16px;
+      margin: 8px 0 14px;
+      outline: none;
+    }
+
+    .modal input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🐱</div>
+        <div>
+          <h1>貓咪磷含量計算器</h1>
+          <p>主食罐・飼料 mg/100kcal 換算</p>
+        </div>
+      </div>
+      <button class="icon-btn" id="helpBtn" type="button" aria-label="使用說明與加入桌面教學">?</button>
+    </header>
+
+    <!-- Input Card -->
+    <section class="card" aria-label="輸入區">
+      <div class="segment-label">
+        <span>1. 選擇食物類型</span>
+        <span id="typeHint" style="font-weight:500;font-size:12px;">常見標示：每 100g 熱量</span>
+      </div>
+      <div class="segmented" role="tablist" aria-label="食物類型">
+        <button type="button" class="seg-btn active" id="typeWet" role="tab" aria-selected="true" data-type="wet">
+          🥫 主食罐
+        </button>
+        <button type="button" class="seg-btn" id="typeDry" role="tab" aria-selected="false" data-type="dry">
+          🥣 飼料
+        </button>
+      </div>
+
+      <div class="field-grid">
+        <div class="field">
+          <label for="kcalInput">
+            標示熱量
+            <span class="hint">kcal</span>
+          </label>
+          <div class="input-wrap">
+            <input id="kcalInput" type="number" inputmode="decimal" step="any" min="0" placeholder="例如 112" />
+            <span class="input-unit">kcal</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="gramsInput">
+            對應克數
+            <span class="hint">g</span>
+          </label>
+          <div class="input-wrap">
+            <input id="gramsInput" type="number" inputmode="decimal" step="any" min="0" value="100" placeholder="100" />
+            <span class="input-unit">g</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chips" id="gramChips" aria-label="常用克數快捷鍵" style="margin-top:0;margin-bottom:14px;"></div>
+
+      <div class="field-grid">
+        <div class="field">
+          <label for="phosphorusInput">
+            磷標示
+            <span class="hint">%</span>
+          </label>
+          <div class="input-wrap">
+            <input id="phosphorusInput" type="number" inputmode="decimal" step="any" min="0" placeholder="例如 0.23" />
+            <span class="input-unit">%</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="targetKcalInput">
+            計算基準
+            <span class="hint">幾 cal</span>
+          </label>
+          <div class="input-wrap">
+            <input id="targetKcalInput" type="number" inputmode="decimal" step="any" min="1" value="100" placeholder="100" />
+            <span class="input-unit">kcal</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chips" id="targetChips" aria-label="常用熱量基準">
+        <button type="button" class="chip active" data-target="100">100 kcal（標準）</button>
+        <button type="button" class="chip" data-target="150">150 kcal</button>
+        <button type="button" class="chip" data-target="200">200 kcal</button>
+        <button type="button" class="chip" data-target="250">250 kcal</button>
+      </div>
+
+      <div class="actions-row" style="margin-top:16px;">
+        <button type="button" class="btn-ghost" id="sampleBtn">帶入範例</button>
+        <button type="button" class="btn-ghost" id="clearBtn">清除</button>
+        <button type="button" class="btn-primary" id="saveBtn" disabled>＋ 存到比較</button>
+      </div>
+    </section>
+
+    <!-- Result Card -->
+    <section class="card result-card" aria-live="polite">
+      <div id="resultEmpty" class="result-empty">
+        <span class="paw">🐾</span>
+        輸入「標示熱量」、「對應克數」與「磷 %」，立即自動計算磷含量
+      </div>
+
+      <div id="resultContent" class="hidden">
+        <div class="result-header">
+          <span class="result-title">每 100 大卡磷含量（標準評比）</span>
+          <span class="status-badge" id="statusBadge">低磷</span>
+        </div>
+
+        <div class="result-main">
+          <span class="result-value" id="mgPer100Display">0</span>
+          <span class="result-unit">mg / 100kcal</span>
+        </div>
+
+        <div class="gauge-wrap">
+          <div class="gauge-track">
+            <div class="gauge-marker" id="gaugeMarker" style="left: 0%;"></div>
+          </div>
+          <div class="gauge-labels">
+            <span>0</span>
+            <span>250 低磷線</span>
+            <span>350 一般</span>
+            <span>500+</span>
+          </div>
+        </div>
+
+        <div class="result-desc" id="resultDesc"></div>
+
+        <!-- Shown whenever targetKcal != 100 -->
+        <div id="customKcalBox" class="custom-kcal-box hidden">
+          <div>
+            <div class="label" id="customKcalLabel">依你輸入的 200 kcal 換算</div>
+            <div class="sub" id="customKcalGrams">約需食用 0 g</div>
+          </div>
+          <div class="val" id="customKcalMg">0 mg</div>
+        </div>
+
+        <details class="formula-details" open>
+          <summary>查看計算步驟（Step 1 &amp; Step 2）</summary>
+          <div class="steps-box">
+            <div class="step-item">
+              <span class="step-tag">Step 1</span>
+              <div id="step1Text"></div>
+              <div class="step-math" id="step1Math"></div>
+            </div>
+            <div class="step-item">
+              <span class="step-tag">Step 2</span>
+              <div id="step2Text"></div>
+              <div class="step-math" id="step2Math"></div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- Saved Comparison Card -->
+    <section class="card hidden" id="historyCard">
+      <div class="history-header">
+        <h2>📋 比較清單（由低磷排序）</h2>
+        <button type="button" class="text-btn" id="clearHistoryBtn">全部清空</button>
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </section>
+
+    <p class="disclaimer">
+      ※ 參考區間：&lt; 250 mg/100kcal 屬低磷（腎貓常參考標準）、250–350 屬適中（健康成貓）、&gt; 350 屬偏高。實際飲食仍請依獸醫師建議調整。
+    </p>
+  </main>
+
+  <!-- Save Name Modal -->
+  <div class="modal-backdrop" id="saveModal" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle">
+    <div class="modal">
+      <h3 id="saveModalTitle">存到比較清單</h3>
+      <p>輸入品牌或口味名稱，逛寵物店時方便一起比較磷含量：</p>
+      <input type="text" id="saveNameInput" placeholder="例如：怪獸部落 純雞肉主食罐" maxlength="40" />
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="cancelSaveBtn">取消</button>
+        <button type="button" class="btn-primary" id="confirmSaveBtn">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help / Add to Home Screen Modal -->
+  <div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+    <div class="modal">
+      <h3 id="helpModalTitle">📱 加到手機桌面教學</h3>
+      <p><strong>iPhone（Safari）：</strong></p>
+      <ol>
+        <li>用 <strong>Safari</strong> 開啟這個網頁</li>
+        <li>點選下方工具列的「<strong>分享</strong>」按鈕（方框加向上箭頭）</li>
+        <li>往下滑點選「<strong>加入主畫面</strong>」→ 點「新增」即可！</li>
+      </ol>
+      <p><strong>Android（Chrome）：</strong></p>
+      <ol>
+        <li>點右上角「<strong>⋮</strong>」選單</li>
+        <li>選擇「<strong>加到主畫面</strong>」或「<strong>安裝應用程式</strong>」</li>
+      </ol>
+      <p style="font-size:12px;margin-top:8px;">加入後就能像一般 App 一樣直接從桌面打開，而且支援離線計算。</p>
+      <div class="modal-actions" style="margin-top:14px;">
+        <button type="button" class="btn-primary" id="closeHelpBtn">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'cat_phosphorus_history_v1';
+
+      const PRESETS = {
+        wet: {
+          label: '主食罐',
+          defaultGrams: 100,
+          kcalPlaceholder: '例如 112',
+          pPlaceholder: '例如 0.23',
+          hint: '常見標示：每 100g 或每罐熱量',
+          gramChips: [
+            { label: '80g 罐', value: 80 },
+            { label: '85g 罐', value: 85 },
+            { label: '100g（標準）', value: 100 },
+            { label: '165g 大罐', value: 165 }
+          ],
+          sample: { kcal: 112, grams: 100, p: 0.23, targetKcal: 100, name: '怪獸部落 純雞肉主食罐（範例）' }
+        },
+        dry: {
+          label: '飼料',
+          defaultGrams: 1000,
+          kcalPlaceholder: '例如 3840',
+          pPlaceholder: '例如 1',
+          hint: '常見標示：每 kg (1000g) 熱量',
+          gramChips: [
+            { label: '100g', value: 100 },
+            { label: '1000g (1kg)', value: 1000 }
+          ],
+          sample: { kcal: 3840, grams: 1000, p: 1, targetKcal: 100, name: '黑貓侍 飼料（範例）' }
+        }
+      };
+
+      let currentType = 'wet';
+      let lastCalculation = null;
+
+      // DOM elements
+      const typeWetBtn = document.getElementById('typeWet');
+      const typeDryBtn = document.getElementById('typeDry');
+      const typeHint = document.getElementById('typeHint');
+      const kcalInput = document.getElementById('kcalInput');
+      const gramsInput = document.getElementById('gramsInput');
+      const phosphorusInput = document.getElementById('phosphorusInput');
+      const targetKcalInput = document.getElementById('targetKcalInput');
+      const gramChipsEl = document.getElementById('gramChips');
+      const targetChipsEl = document.getElementById('targetChips');
+
+      const sampleBtn = document.getElementById('sampleBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const saveBtn = document.getElementById('saveBtn');
+
+      const resultEmpty = document.getElementById('resultEmpty');
+      const resultContent = document.getElementById('resultContent');
+      const mgPer100Display = document.getElementById('mgPer100Display');
+      const statusBadge = document.getElementById('statusBadge');
+      const gaugeMarker = document.getElementById('gaugeMarker');
+      const resultDesc = document.getElementById('resultDesc');
+
+      const customKcalBox = document.getElementById('customKcalBox');
+      const customKcalLabel = document.getElementById('customKcalLabel');
+      const customKcalGrams = document.getElementById('customKcalGrams');
+      const customKcalMg = document.getElementById('customKcalMg');
+
+      const step1Text = document.getElementById('step1Text');
+      const step1Math = document.getElementById('step1Math');
+      const step2Text = document.getElementById('step2Text');
+      const step2Math = document.getElementById('step2Math');
+
+      const historyCard = document.getElementById('historyCard');
+      const historyList = document.getElementById('historyList');
+      const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+      const saveModal = document.getElementById('saveModal');
+      const saveNameInput = document.getElementById('saveNameInput');
+      const cancelSaveBtn = document.getElementById('cancelSaveBtn');
+      const confirmSaveBtn = document.getElementById('confirmSaveBtn');
+
+      const helpBtn = document.getElementById('helpBtn');
+      const helpModal = document.getElementById('helpModal');
+      const closeHelpBtn = document.getElementById('closeHelpBtn');
+
+      function formatNum(num, maxDecimals = 2) {
+        if (!Number.isFinite(num)) return '0';
+        return Number(num.toFixed(maxDecimals)).toString();
+      }
+
+      function renderGramChips() {
+        const chips = PRESETS[currentType].gramChips;
+        const currentVal = parseFloat(gramsInput.value);
+        gramChipsEl.innerHTML = '';
+        chips.forEach((c) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'chip' + (currentVal === c.value ? ' active' : '');
+          btn.textContent = c.label;
+          btn.addEventListener('click', () => {
+            gramsInput.value = c.value;
+            renderGramChips();
+            calculate();
+          });
+          gramChipsEl.appendChild(btn);
+        });
+      }
+
+      function updateTargetChips() {
+        const val = parseFloat(targetKcalInput.value);
+        targetChipsEl.querySelectorAll('.chip').forEach((btn) => {
+          const chipVal = parseFloat(btn.dataset.target);
+          btn.classList.toggle('active', val === chipVal);
+        });
+      }
+
+      function setFoodType(type) {
+        currentType = type;
+        const cfg = PRESETS[type];
+        typeWetBtn.classList.toggle('active', type === 'wet');
+        typeWetBtn.setAttribute('aria-selected', String(type === 'wet'));
+        typeDryBtn.classList.toggle('active', type === 'dry');
+        typeDryBtn.setAttribute('aria-selected', String(type === 'dry'));
+
+        typeHint.textContent = cfg.hint;
+        kcalInput.placeholder = cfg.kcalPlaceholder;
+        phosphorusInput.placeholder = cfg.pPlaceholder;
+        gramsInput.value = cfg.defaultGrams;
+
+        renderGramChips();
+        calculate();
+      }
+
+      function classifyPhosphorus(mgPer100) {
+        if (mgPer100 < 250) {
+          return {
+            badge: '低磷（< 250）',
+            cls: 'status-low',
+            desc: '屬於低磷範圍（< 250 mg/100kcal），通常適合需要控制磷攝取的腎臟貓或熟齡貓參考。'
+          };
+        }
+        if (mgPer100 <= 350) {
+          return {
+            badge: '適中（250–350）',
+            cls: 'status-mid',
+            desc: '屬於一般適中範圍（250–350 mg/100kcal），對健康成貓來說是合適的日常範圍。'
+          };
+        }
+        return {
+          badge: '偏高（> 350）',
+          cls: 'status-high',
+          desc: '磷含量偏高（> 350 mg/100kcal），腎臟貓建議避免；健康成貓也建議搭配低磷餐輪替並留意鈣磷比。'
+        };
+      }
+
+      function calculate() {
+        const kcal = parseFloat(kcalInput.value);
+        const grams = parseFloat(gramsInput.value);
+        const pPct = parseFloat(phosphorusInput.value);
+        const targetKcal = parseFloat(targetKcalInput.value) || 100;
+
+        if (!(kcal > 0) || !(grams > 0) || !(pPct >= 0) || phosphorusInput.value.trim() === '') {
+          lastCalculation = null;
+          resultEmpty.classList.remove('hidden');
+          resultContent.classList.add('hidden');
+          saveBtn.disabled = true;
+          return;
+        }
+
+        // Standard per 100 kcal calculation
+        const gramsPer100Kcal = (grams * 100) / kcal;
+        const pGramsPer100 = gramsPer100Kcal * (pPct / 100);
+        const mgPer100 = pGramsPer100 * 1000;
+
+        // Custom target kcal calculation
+        const gramsForTarget = (grams * targetKcal) / kcal;
+        const pGramsForTarget = gramsForTarget * (pPct / 100);
+        const mgForTarget = pGramsForTarget * 1000;
+
+        lastCalculation = {
+          type: currentType,
+          typeLabel: PRESETS[currentType].label,
+          kcal,
+          grams,
+          pPct,
+          targetKcal,
+          mgPer100,
+          gramsPer100Kcal,
+          mgForTarget,
+          gramsForTarget
+        };
+
+        resultEmpty.classList.add('hidden');
+        resultContent.classList.remove('hidden');
+        saveBtn.disabled = false;
+
+        mgPer100Display.textContent = Math.round(mgPer100);
+
+        const level = classifyPhosphorus(mgPer100);
+        statusBadge.textContent = level.badge;
+        statusBadge.className = 'status-badge ' + level.cls;
+        resultDesc.textContent = level.desc;
+
+        // Position marker on 0..500 scale
+        const pctPos = Math.max(2, Math.min(98, (mgPer100 / 500) * 100));
+        gaugeMarker.style.left = pctPos + '%';
+
+        // Show custom target kcal box if != 100
+        if (Math.abs(targetKcal - 100) > 0.001) {
+          customKcalBox.classList.remove('hidden');
+          customKcalLabel.textContent = `每 ${formatNum(targetKcal)} kcal 總磷攝取`;
+          customKcalGrams.textContent = `約需食用 ${formatNum(gramsForTarget, 1)} g ${PRESETS[currentType].label}`;
+          customKcalMg.textContent = `${Math.round(mgForTarget)} mg`;
+        } else {
+          customKcalBox.classList.add('hidden');
+        }
+
+        // Formula breakdown (mirroring the two-step calculation)
+        const refKcal = formatNum(targetKcal);
+        const refGrams = formatNum(gramsForTarget, 2);
+        const refPGrams = formatNum(pGramsForTarget, 4);
+        const refMg = formatNum(mgForTarget, 1);
+
+        step1Text.textContent = `先計算 ${refKcal} 大卡的${PRESETS[currentType].label}有多少克重：`;
+        step1Math.textContent = `${formatNum(grams)}g × ${refKcal}kcal ÷ ${formatNum(kcal)}kcal = ${refGrams} g`;
+
+        step2Text.textContent = `再乘以磷標示 ${formatNum(pPct)}% 並換算成毫克（mg）：`;
+        step2Math.textContent = `${refGrams}g × ${formatNum(pPct)}% = ${refPGrams}g = ${refMg} mg（約 ${Math.round(mgForTarget)} mg/${refKcal}kcal）`;
+      }
+
+      // History management
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveHistory(items) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+
+      function renderHistory() {
+        const items = loadHistory();
+        if (!items.length) {
+          historyCard.classList.add('hidden');
+          return;
+        }
+        historyCard.classList.remove('hidden');
+        items.sort((a, b) => a.mgPer100 - b.mgPer100);
+
+        historyList.innerHTML = '';
+        items.forEach((item) => {
+          const level = classifyPhosphorus(item.mgPer100);
+          const row = document.createElement('div');
+          row.className = 'history-item';
+
+          const info = document.createElement('div');
+          info.className = 'history-info';
+
+          const nameEl = document.createElement('div');
+          nameEl.className = 'history-name';
+          nameEl.textContent = `${item.type === 'wet' ? '🥫' : '🥣'} ${item.name}`;
+
+          const metaEl = document.createElement('div');
+          metaEl.className = 'history-meta';
+          metaEl.textContent = `${formatNum(item.kcal)} kcal / ${formatNum(item.grams)}g・磷 ${formatNum(item.pPct)}%`;
+
+          info.appendChild(nameEl);
+          info.appendChild(metaEl);
+
+          const right = document.createElement('div');
+          right.className = 'history-right';
+
+          const val = document.createElement('div');
+          val.className = 'history-val';
+          const strong = document.createElement('strong');
+          strong.textContent = Math.round(item.mgPer100);
+          strong.style.color =
+            level.cls === 'status-low' ? 'var(--low-text)' :
+            level.cls === 'status-mid' ? 'var(--mid-text)' : 'var(--high-text)';
+          const unit = document.createElement('span');
+          unit.textContent = 'mg/100kcal';
+          val.appendChild(strong);
+          val.appendChild(unit);
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'del-btn';
+          del.setAttribute('aria-label', '刪除此筆紀錄');
+          del.textContent = '✕';
+          del.addEventListener('click', () => {
+            const next = loadHistory().filter((x) => x.id !== item.id);
+            saveHistory(next);
+            renderHistory();
+          });
+
+          right.appendChild(val);
+          right.appendChild(del);
+
+          row.appendChild(info);
+          row.appendChild(right);
+          historyList.appendChild(row);
+        });
+      }
+
+      // Event listeners
+      typeWetBtn.addEventListener('click', () => setFoodType('wet'));
+      typeDryBtn.addEventListener('click', () => setFoodType('dry'));
+
+      kcalInput.addEventListener('input', calculate);
+      gramsInput.addEventListener('input', () => {
+        renderGramChips();
+        calculate();
+      });
+      phosphorusInput.addEventListener('input', calculate);
+      targetKcalInput.addEventListener('input', () => {
+        updateTargetChips();
+        calculate();
+      });
+
+      targetChipsEl.querySelectorAll('.chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          targetKcalInput.value = btn.dataset.target;
+          updateTargetChips();
+          calculate();
+        });
+      });
+
+      sampleBtn.addEventListener('click', () => {
+        const s = PRESETS[currentType].sample;
+        kcalInput.value = s.kcal;
+        gramsInput.value = s.grams;
+        phosphorusInput.value = s.p;
+        targetKcalInput.value = s.targetKcal;
+        renderGramChips();
+        updateTargetChips();
+        calculate();
+      });
+
+      clearBtn.addEventListener('click', () => {
+        kcalInput.value = '';
+        phosphorusInput.value = '';
+        gramsInput.value = PRESETS[currentType].defaultGrams;
+        targetKcalInput.value = 100;
+        renderGramChips();
+        updateTargetChips();
+        calculate();
+        kcalInput.focus();
+      });
+
+      // Save modal
+      saveBtn.addEventListener('click', () => {
+        if (!lastCalculation) return;
+        saveNameInput.value = '';
+        saveModal.classList.add('open');
+        setTimeout(() => saveNameInput.focus(), 60);
+      });
+
+      cancelSaveBtn.addEventListener('click', () => saveModal.classList.remove('open'));
+      saveModal.addEventListener('click', (e) => {
+        if (e.target === saveModal) saveModal.classList.remove('open');
+      });
+
+      function commitSave() {
+        if (!lastCalculation) return;
+        const name = saveNameInput.value.trim() || `${lastCalculation.typeLabel} ${new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}`;
+        const items = loadHistory();
+        items.push({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          name,
+          type: lastCalculation.type,
+          kcal: lastCalculation.kcal,
+          grams: lastCalculation.grams,
+          pPct: lastCalculation.pPct,
+          mgPer100: lastCalculation.mgPer100
+        });
+        saveHistory(items);
+        renderHistory();
+        saveModal.classList.remove('open');
+      }
+
+      confirmSaveBtn.addEventListener('click', commitSave);
+      saveNameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') commitSave();
+      });
+
+      clearHistoryBtn.addEventListener('click', () => {
+        saveHistory([]);
+        renderHistory();
+      });
+
+      // Help modal
+      helpBtn.addEventListener('click', () => helpModal.classList.add('open'));
+      closeHelpBtn.addEventListener('click', () => helpModal.classList.remove('open'));
+      helpModal.addEventListener('click', (e) => {
+        if (e.target === helpModal) helpModal.classList.remove('open');
+      });
+
+      // Register Service Worker for offline PWA support
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      // Initialize
+      renderGramChips();
+      updateTargetChips();
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>

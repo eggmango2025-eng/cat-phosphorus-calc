@@ -1,0 +1,24 @@
+{
+  "name": "貓咪磷含量計算器",
+  "short_name": "貓咪磷計算",
+  "description": "快速計算貓咪主食罐與飼料的每 100 大卡磷含量（mg/100kcal），支援自訂克數與熱量基準。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAF7F2",
+  "theme_color": "#FAF7F2",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
